@@ -1,0 +1,13 @@
+services:
+  web:
+    image: php:8.2-apache
+    ports: ["8080:80"]
+    volumes:
+      - ./:/var/www/html
+    working_dir: /var/www/html
+    command: >
+      sh -c "docker-php-ext-install pdo pdo_sqlite sqlite3 curl
+      && apache2-foreground"
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html/public
+    # Demo local only. Do not mount Docker socket into this service.
