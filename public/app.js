@@ -334,6 +334,11 @@ $("send").onclick = async () => {
       .replace(/\s*\[[^\]\n]*chunk_[^\]\n]*\]/g, toNums)   // nhóm trong ngoặc vuông
       .replace(/\s*\(?chunk_[A-Za-z0-9-]+\)?/g, toNums);       // mã còn sót, không có ngoặc vuông
     hideTyping();
+    // Hệ thống tự nâng/hạ mức theo tiến độ của người học: báo cho người học biết trước khi hiện câu trả lời.
+    if (d.level_changed) {
+      const up = d.level_direction === "up";
+      addMessage("assistant", (up ? "Mình thấy em đang bị kẹt" : "Em đang tiến bộ rất tốt") + (d.level_reason ? " (" + d.level_reason + ")" : "") + ", nên mức gợi ý " + (up ? "tăng" : "giảm") + " lên/xuống L" + d.hint_level + ".");
+    }
     addMessage("assistant", reply);
     setLevel(d.hint_level);
     $("citations").textContent = cited.length

@@ -10,6 +10,7 @@ final class Api
     private SandboxRunner $runner;
     private TestEngine $tests;
     private AgentController $agent;
+    private LevelAdvisor $advisor;
     public function __construct()
     {
         $this->llm = new GeminiClient();
@@ -17,7 +18,8 @@ final class Api
         $this->memory = new MemoryManager();
         $this->runner = new SandboxRunner();
         $this->tests = new TestEngine($this->runner);
-        $this->agent = new AgentController($this->llm, $this->rag, $this->memory, new PromptManager(), new Supervisor(), new CodeProbe($this->runner));
+        $this->advisor = new LevelAdvisor();
+        $this->agent = new AgentController($this->llm, $this->rag, $this->memory, new PromptManager(), new Supervisor(), new CodeProbe($this->runner), $this->advisor);
     }
 
     public function dispatch(): never
@@ -132,6 +134,7 @@ final class Api
             $q->execute([$s['problem_id']]);
             if (!(int)$q->fetchColumn() || !preg_match('/\b(l4|mức 4|lời giải mẫu|đáp án đầy đủ)\b/iu', $reason)) json_response(['error' => 'L4 chỉ mở khi giảng viên cho phép bài tập và người học yêu cầu rõ lời giải mẫu.', 'hint_level' => $old], 403);
             Database::conn()->prepare('UPDATE sessions SET hint_level=4 WHERE id=?')->execute([$id]);
+            $this->advisor->noteExternal($id, 'manual', $old, 4, 'người học yêu cầu lời giải mẫu (L4)');
             json_response(['hint_level' => 4]);
         }
         $level = $this->agent->escalate($s, $reason);
@@ -162,8 +165,9 @@ final class Api
         // Spec 4.2: nộp mà vẫn chưa đạt thì harness nâng đúng 1 mức (tối đa L3; L4 phải do người học yêu cầu rõ).
         $r['hint_level'] = (int)$s['hint_level'];
         $r['hint_changed'] = false;
+        if ($s['mode'] === 'tutor') $this->advisor->noteExternal($id, 'submit', (int)$s['hint_level'], (int)$s['hint_level'], 'nộp bài: ' . ($r['status'] ?? ''), $code, (string)($r['status'] ?? ''));
         if ($s['mode'] === 'tutor' && in_array($r['status'] ?? '', ['wrong_answer', 'runtime_error', 'timeout'], true) && (int)$s['hint_level'] < 3) {
-            $new = $this->agent->escalate($s, '');
+            $new = $this->agent->escalate($s, '', 'submit');
             $r['hint_changed'] = $new !== (int)$s['hint_level'];
             $r['hint_level'] = $new;
         }
@@ -175,7 +179,7 @@ final class Api
         $this->getSession($id);
         $db = Database::conn();
         $out = [];
-        foreach (['messages', 'tool_calls', 'supervisor_events', 'submissions'] as $table) {
+        foreach (['messages', 'tool_calls', 'supervisor_events', 'submissions', 'level_events'] as $table) {
             $q = $db->prepare("SELECT * FROM {$table} WHERE session_id=? ORDER BY id");
             $q->execute([$id]);
             $out[$table] = $q->fetchAll();

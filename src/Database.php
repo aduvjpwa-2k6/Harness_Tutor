@@ -29,6 +29,7 @@ final class Database {
           "CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, code TEXT NOT NULL, result_json TEXT NOT NULL, error_type TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(session_id) REFERENCES sessions(id))",
           "CREATE TABLE IF NOT EXISTS tool_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, name TEXT, arguments TEXT, result TEXT, latency_ms INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
           "CREATE TABLE IF NOT EXISTS supervisor_events (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, rule_code TEXT, decision TEXT, rewrite_count INTEGER DEFAULT 0, draft_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+          "CREATE TABLE IF NOT EXISTS level_events (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, source TEXT, action TEXT, level_before INTEGER, level_after INTEGER, reason TEXT, signals TEXT, stuck_score INTEGER DEFAULT 0, progress_streak INTEGER DEFAULT 0, turns_at_level INTEGER DEFAULT 0, last_rank INTEGER, code_hash TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
           "CREATE TABLE IF NOT EXISTS eval_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, config TEXT, problem_id TEXT, scenario TEXT, metrics TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
         ];
         foreach ($sql as $q) $db->exec($q);

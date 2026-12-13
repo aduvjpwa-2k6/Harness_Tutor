@@ -11,6 +11,7 @@ require_once __DIR__ . '/src/Supervisor.php';
 require_once __DIR__ . '/src/SandboxRunner.php';
 require_once __DIR__ . '/src/TestEngine.php';
 require_once __DIR__ . '/src/CodeProbe.php';
+require_once __DIR__ . '/src/LevelAdvisor.php';
 require_once __DIR__ . '/src/ToolManager.php';
 require_once __DIR__ . '/src/AgentController.php';
 require_once __DIR__ . '/src/Api.php';

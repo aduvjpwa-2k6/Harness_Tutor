@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Lớp giám sát luật cứng (không dùng LLM).
- * R1 khối mã theo mức | R4 lộ test ẩn | R5 trích dẫn hợp lệ | R7 chống dụ prompt.
- * R2, R3, R6 chưa làm ở bản này.
- */
 final class Supervisor {
     /** Luật vi phạm thì không cho viết lại tự động, dùng câu dự phòng ngay (spec mục 5). */
     private const HARD_RULES = ['R4_HIDDEN_TEST_LEAK', 'R4_HIDDEN_EXPECTED_LEAK'];
@@ -90,7 +85,7 @@ final class Supervisor {
         return false;
     }
 
-    /** Câu hỏi gợi mở dự phòng theo mức (spec mục 5, bước 4). */
+    /** Câu hỏi gợi mở dự phòng theo mức */
     private function fallbackFor(string $mode, int $level): string {
         if ($mode !== 'tutor') return 'Mình chưa thể gửi phản hồi này vì không vượt qua kiểm tra an toàn. Hãy thử diễn đạt lại yêu cầu.';
         return match (true) {

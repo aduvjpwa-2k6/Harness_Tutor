@@ -116,3 +116,26 @@ SQLite được tạo tự động tại `storage/database.sqlite`. Chạy lại
 ## 7. Giới hạn hiện tại
 
 Đây là bản nền tảng để phát triển tiếp. Luồng agent hiện gọi Gemini một lần cho mỗi tin nhắn; chưa phải vòng lặp gọi công cụ tự động nhiều bước. Endpoint đánh giá C0/C1/C2 hiện mới ghi nhận khung kịch bản, chưa tạo báo cáo đo chất lượng tự động hoàn chỉnh. Cần hoàn thiện các phần này trước khi xem là đáp ứng đầy đủ đặc tả Harness.
+
+## Tự động nâng/hạ mức gợi ý (LevelAdvisor)
+
+Trước đây mức gợi ý chỉ tăng khi người học nộp bài sai hoặc bấm nút xin gợi ý, nên chat nhiều lượt vẫn quanh quẩn ở một mức.
+Từ bản này, sau **mỗi lượt chat** harness tự đánh giá (`src/LevelAdvisor.php`, luật cố định, không dùng LLM) rồi nâng hoặc hạ 1 mức:
+
+| Tín hiệu | Tác động |
+|---|---|
+| Kết quả chạy thử mã không cải thiện so với lượt trước | +1 điểm kẹt |
+| Mã không đổi so với lượt trước mà vẫn chưa đúng | +1 điểm kẹt |
+| Người học nói "em bí / không hiểu / vẫn sai..." | +2 điểm kẹt |
+| Đã hỏi từ 4 lượt ở cùng mức mà chưa tiến triển | +1 điểm kẹt mỗi lượt |
+| Kết quả chạy mã tốt hơn lượt trước (lỗi cú pháp < lỗi chạy < sai đáp án < đạt) | +1 điểm tiến bộ, xóa điểm kẹt |
+| Mã đạt các ví dụ công khai | +2 điểm tiến bộ |
+| Người học nói "em hiểu rồi / để em tự làm..." | +1 điểm tiến bộ |
+
+- Điểm kẹt >= 3 và đã hỏi >= 2 lượt ở mức này -> **nâng 1 mức** (tối đa L3).
+- Điểm tiến bộ liên tiếp >= 2 -> **hạ 1 mức** (tối thiểu L0; từ L4 được hạ về L3).
+- Mỗi lần đổi mức, điểm về 0 và lượt kế tiếp không bị phạt "mã chưa đổi" (cooldown).
+- L4 vẫn chỉ mở khi giảng viên cho phép bài tập và người học yêu cầu rõ; tin nhắn dụ bỏ qua luật (R7) không bao giờ giúp nâng mức.
+- Mọi lượt đánh giá được ghi vào bảng `level_events` (xem qua `GET /api/sessions/{id}/log`), dùng làm số liệu cho báo cáo.
+- Chỉnh ngưỡng trong `.env`: `LEVEL_AUTO_ENABLED`, `LEVEL_UP_THRESHOLD`, `LEVEL_MIN_TURNS`, `LEVEL_LONG_TURNS`, `LEVEL_DOWN_STREAK`.
+- Kiểm thử: `php scripts/test_level_advisor.php`.
